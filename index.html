@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Professional Event Winner Picker - Royal Edition</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <style type="text/tailwindcss">
+        :root {
+            --bg-gradient-start: #2e1065;
+            --bg-gradient-end: #1e1b4b;
+            --glass-bg: rgba(255, 255, 255, 0.08);
+            --glass-border: rgba(255, 255, 255, 0.15);
+            --accent-royal: #4338ca;
+            --accent-violet: #7c3aed;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top left, #4338ca 0%, #1e1b4b 100%);
+            min-height: 100vh;
+            color: #f8fafc;
+        }
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+        .glass-input {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #f1f5f9;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .glass-input:focus {
+            background: rgba(255, 255, 255, 0.1);
+            outline: none;
+            border-color: var(--accent-violet);
+            box-shadow: 0 0 0 4px rgba(124, 58, 237, 0.2);
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 24;
+        }
+        #wheel-canvas {
+            filter: drop-shadow(0 0 30px rgba(67, 56, 202, 0.3));
+        }
+        .wheel-pointer {
+            width: 0;
+            height: 0;
+            border-left: 20px solid transparent;
+            border-right: 20px solid transparent;
+            border-top: 40px solid #f8fafc;
+            filter: drop-shadow(0 4px 10px rgba(0,0,0,0.5));
+            transform-origin: top center;
+            transition: transform 0.05s ease-out;
+        }
+        /* Added a small animation class for when the pointer ticks */
+        .tick-bump {
+            transform: rotate(-15deg);
+        }
+        textarea::-webkit-scrollbar {
+            width: 6px;
+        }
+        textarea::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        textarea::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-start py-8 px-6 overflow-x-hidden">
+    <header class="w-full max-w-7xl mb-12 z-10 flex flex-col items-start">
+        <h1 class="text-5xl font-bold text-white tracking-tight">Main Stage</h1>
+        <p class="text-indigo-300 font-medium mt-2 uppercase tracking-[0.3em] text-xs">គណនេយ្យសំន្សំ ធីម</p>
+    </header>
+    <main class="w-full max-w-7xl grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+        <section class="lg:col-span-7 relative flex items-center justify-center py-4">
+            <div class="relative w-full aspect-square max-w-[650px] flex items-center justify-center">
+                <div id="pointer" class="absolute -top-6 left-1/2 -translate-x-1/2 z-20 wheel-pointer"></div>
+                <div class="absolute inset-0 bg-indigo-500/20 blur-[120px] rounded-full scale-75 -z-10"></div>
+                <div class="glass-panel p-4 rounded-full overflow-hidden w-full h-full flex items-center justify-center">
+                    <canvas class="w-full h-full" height="800" id="wheel-canvas" width="800"></canvas>
+                </div>
+            </div>
+        </section>
+        <section class="lg:col-span-5 flex flex-col gap-8">
+            <div class="glass-panel rounded-[2.5rem] p-8 flex flex-col gap-8">
+                <div class="w-full relative">
+                    <div class="flex items-center gap-2 mb-4 px-1">
+                        <span class="material-symbols-outlined text-indigo-300 text-lg">groups</span>
+                        <label class="text-xs font-bold text-indigo-200 uppercase tracking-[0.2em]" for="names-input">Participant List</label>
+                    </div>
+                    <textarea class="glass-input rounded-2xl w-full h-64 p-5 text-base leading-relaxed resize-none" id="names-input" placeholder="Enter participants (one per line)...">Chen Sreypich 
+Sun PhanithVatanak
+Tep Piseth
+Kheang Sokkhim
+Pen Saiya
+Dy Dana
+Chorn Sokunthea
+THOEUN Sovannthun
+RA TITHDAVID
+Chan Daro
+Suy Hamilton</textarea>
+                </div>
+                <div class="w-full">
+                    <div class="flex justify-between items-center mb-4 px-1">
+                        <div class="flex items-center gap-2">
+                            <span class="material-symbols-outlined text-indigo-300 text-lg">timer</span>
+                            <span class="text-xs font-bold text-indigo-200 uppercase tracking-[0.2em]">Spin Duration</span>
+                        </div>
+                        <span class="text-sm font-bold text-white bg-indigo-500/30 px-3 py-1 rounded-lg" id="duration-val">5s</span>
+                    </div>
+                    <input class="w-full h-1.5 bg-white/10 rounded-lg appearance-none cursor-pointer accent-indigo-400" id="duration-slider" max="30" min="1" type="range" value="5"/>
+                    <div class="flex justify-between mt-2 text-[10px] text-indigo-400 font-bold uppercase tracking-wider">
+                        <span>1s</span>
+                        <span>30s</span>
+                    </div>
+                </div>
+                <button class="w-full py-6 bg-gradient-to-r from-indigo-600 to-violet-600 text-white rounded-[1.5rem] font-bold shadow-[0_20px_40px_-10px_rgba(79,70,229,0.4)] hover:brightness-110 transition-all transform hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-4 group" id="spin-btn">
+                    <span class="material-symbols-outlined text-white text-2xl group-hover:rotate-180 transition-transform duration-500">play_circle</span>
+                    <span class="tracking-[0.1em] text-lg">BEGIN SPIN</span>
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <div class="fixed inset-0 z-50 flex items-center justify-center hidden bg-indigo-950/60 backdrop-blur-xl px-4" id="winner-modal">
+        <div class="glass-panel p-16 rounded-[4rem] max-w-md w-full text-center shadow-[0_40px_100px_-20px_rgba(0,0,0,0.6)] scale-90 opacity-0 transition-all duration-700 ease-out transform" id="modal-content">
+            <div class="mb-10 flex justify-center">
+                <div class="w-24 h-24 bg-gradient-to-br from-indigo-500 to-violet-600 rounded-full flex items-center justify-center text-white shadow-[0_0_50px_rgba(99,102,241,0.5)]">
+                    <span class="material-symbols-outlined text-5xl">emoji_events</span>
+                </div>
+            </div>
+            <h2 class="text-indigo-300 text-xs uppercase tracking-[0.4em] font-bold mb-4">The Winner is</h2>
+            <div class="text-6xl font-black text-white mb-12 break-words tracking-tighter" id="winner-name">...</div>
+            <button class="w-full py-5 rounded-[1.5rem] text-white font-bold bg-white/10 border border-white/20 hover:bg-white/20 transition-all" id="close-modal">
+                Return to Stage
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('wheel-canvas');
+        const ctx = canvas.getContext('2d');
+        const namesInput = document.getElementById('names-input');
+        const spinBtn = document.getElementById('spin-btn');
+        const durationSlider = document.getElementById('duration-slider');
+        const durationVal = document.getElementById('duration-val');
+        const modal = document.getElementById('winner-modal');
+        const modalContent = document.getElementById('modal-content');
+        const winnerDisplay = document.getElementById('winner-name');
+        const closeModal = document.getElementById('close-modal');
+        const pointer = document.getElementById('pointer');
+
+        const colors = ['#4338ca', '#7c3aed', '#4f46e5', '#8b5cf6', '#3730a3', '#6d28d9', '#4338ca', '#5850ec'];
+
+        let currentRotation = 0;
+        let isSpinning = false;
+        let items = [];
+        
+        // --- AUDIO SYSTEM ---
+        let audioCtx;
+        function initAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function playTick() {
+            if (!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(150, audioCtx.currentTime + 0.05);
+            gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.05);
+            
+            // Visual pointer bump
+            pointer.classList.add('tick-bump');
+            setTimeout(() => pointer.classList.remove('tick-bump'), 50);
+        }
+
+        function playVictorySound() {
+            if (!audioCtx) return;
+            // Plays a triumphant C Major Arpeggio
+            [523.25, 659.25, 783.99, 1046.50].forEach((freq, i) => {
+                const osc = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                osc.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                osc.type = 'sine';
+                osc.frequency.value = freq;
+                gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
+                gainNode.gain.linearRampToValueAtTime(0.2, audioCtx.currentTime + (i * 0.1) + 0.05);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 2);
+                osc.start(audioCtx.currentTime + (i * 0.1));
+                osc.stop(audioCtx.currentTime + 2);
+            });
+        }
+
+        function getItems() {
+            return namesInput.value.split('\n').filter(name => name.trim() !== '');
+        }
+
+        function drawWheel() {
+            items = getItems();
+            const numItems = items.length;
+            if (numItems === 0) {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                return;
+            }
+            const arc = (2 * Math.PI) / numItems;
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const radius = canvas.width / 2 - 20;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            items.forEach((name, i) => {
+                const angle = currentRotation + (i * arc);
+                
+                ctx.beginPath();
+                ctx.fillStyle = colors[i % colors.length];
+                ctx.moveTo(centerX, centerY);
+                ctx.arc(centerX, centerY, radius, angle, angle + arc);
+                ctx.lineTo(centerX, centerY);
+                ctx.fill();
+
+                ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.save();
+                ctx.translate(centerX, centerY);
+                ctx.rotate(angle + arc / 2);
+                ctx.textAlign = 'right';
+                ctx.fillStyle = '#ffffff';
+                ctx.font = numItems > 15 ? '600 14px Inter' : numItems > 8 ? '600 18px Inter' : '600 22px Inter';
+                ctx.fillText(name.length > 20 ? name.substring(0, 17) + '...' : name, radius - 60, 8);
+                ctx.restore();
+            });
+
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 60, 0, 2 * Math.PI);
+            ctx.fillStyle = '#1e1b4b';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 45, 0, 2 * Math.PI);
+            ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+        }
+
+        function spin() {
+            if (isSpinning || getItems().length === 0) return;
+            initAudio(); // Initialize audio on user interaction
+            isSpinning = true;
+            spinBtn.disabled = true;
+            spinBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            spinBtn.querySelector('span:last-child').innerText = "SPINNING...";
+
+            const duration = parseInt(durationSlider.value) * 1000;
+            const startRotation = currentRotation;
+            const baseRotations = (duration / 1000) * 3; 
+            const extraRotations = (Math.random() * 5 + 10 + baseRotations) * Math.PI * 2;
+            const startTime = performance.now();
+            
+            let lastSlice = -1;
+
+            function animate(currentTime) {
+                const elapsed = currentTime - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                
+                // Steeper curve (power of 8) for a dramatic, long deceleration at the end
+                const easeOut = 1 - Math.pow(1 - progress, 8);
+                
+                currentRotation = startRotation + (extraRotations * easeOut);
+                drawWheel();
+
+                // Calculate current slice for ticking sound
+                const numItems = items.length;
+                const arc = (2 * Math.PI) / numItems;
+                const normalizedRotation = (currentRotation % (2 * Math.PI));
+                const pointerAngle = (3 * Math.PI / 2) - normalizedRotation;
+                const currentSlice = Math.floor(((pointerAngle % (2 * Math.PI)) + (2 * Math.PI)) % (2 * Math.PI) / arc);
+
+                if (currentSlice !== lastSlice && progress < 1) {
+                    playTick();
+                    lastSlice = currentSlice;
+                }
+
+                if (progress < 1) {
+                    requestAnimationFrame(animate);
+                } else {
+                    finishSpin();
+                }
+            }
+            requestAnimationFrame(animate);
+        }
+
+        function finishSpin() {
+            isSpinning = false;
+            spinBtn.disabled = false;
+            spinBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            spinBtn.querySelector('span:last-child').innerText = "BEGIN SPIN";
+            
+            const numItems = items.length;
+            const arc = (2 * Math.PI) / numItems;
+            const normalizedRotation = (currentRotation % (2 * Math.PI));
+            const pointerAngle = (3 * Math.PI / 2) - normalizedRotation;
+            let winningIndex = Math.floor(((pointerAngle % (2 * Math.PI)) + (2 * Math.PI)) % (2 * Math.PI) / arc);
+            
+            showWinner(items[winningIndex]);
+        }
+
+        function showWinner(name) {
+            winnerDisplay.innerText = name;
+            modal.classList.remove('hidden');
+            
+            // Play Sounds and Confetti
+            playVictorySound();
+            confetti({
+                particleCount: 200,
+                spread: 120,
+                origin: { y: 0.6 },
+                colors: ['#4338ca', '#7c3aed', '#ffffff', '#fcd34d']
+            });
+
+            setTimeout(() => {
+                modalContent.classList.remove('scale-90', 'opacity-0');
+                modalContent.classList.add('scale-100', 'opacity-100');
+            }, 50);
+        }
+
+        function hideWinner() {
+            modalContent.classList.remove('scale-100', 'opacity-100');
+            modalContent.classList.add('scale-90', 'opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 500);
+        }
+
+        namesInput.addEventListener('input', drawWheel);
+        spinBtn.addEventListener('click', spin);
+        closeModal.addEventListener('click', hideWinner);
+        durationSlider.addEventListener('input', (e) => {
+            durationVal.innerText = e.target.value + 's';
+        });
+        window.addEventListener('resize', drawWheel);
+
+        drawWheel();
+    </script>
+</body>
+</html>
